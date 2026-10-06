@@ -4,6 +4,7 @@ import XCTest
 @testable import SnakeCoach
 
 final class PersistenceTests: XCTestCase {
+    @MainActor
     func testGameSnapshotSurvivesModelContainerReopen() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
