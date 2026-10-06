@@ -59,6 +59,6 @@ De release vereist een betaald Apple Developer Program-lidmaatschap, een App Sto
 
 Gebruik voor `APP_BUNDLE_ID` dezelfde identifier als in het App Store Connect-apprecord en het provisioning profile. Certificaten en sleutels horen nooit in Git. Maak na succesvolle CI een tag zoals `v0.1.0` en push deze naar GitHub om de TestFlight-pipeline te starten. Controleer daarna in App Store Connect de verwerking en wijs de build aan testers toe.
 
-## Verificatiegrens
+## Verificatie
 
-Deze repository is op Windows opgesteld. Op dit systeem is geen Xcode of iOS-simulator beschikbaar, dus de Xcode-build en SwiftData-test kunnen hier niet lokaal worden uitgevoerd. De GitHub Actions-run op een Mac is de eerste volledige compileer- en testverificatie.
+De app is op de GitHub-hosted Xcode 27-runner als iOS-simulator-app gebouwd. Alle vier unit-tests zijn geslaagd, inclusief een test die een SwiftData-store opnieuw opent. Deze repository is op Windows opgesteld; een handmatige UI-controle op een fysieke iPhone en de ondertekende TestFlight-export vereisen nog de eigen Apple Developer-configuratie.
