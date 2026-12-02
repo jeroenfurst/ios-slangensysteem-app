@@ -1,0 +1,79 @@
+name: iOS CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: CI preflight
+    if: github.repository == 'jeroenfurst/ios-slangensysteem-app'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run_macos: ${{ steps.detect.outputs.run_macos }}
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Test CI helpers (no Apple SDK required)
+        run: python3 -m unittest discover -s scripts/ci/tests -v
+      - name: Detect relevant changes and a shared iOS scheme
+        id: detect
+        run: python3 scripts/ci/preflight.py
+
+  simulator:
+    name: iOS simulator
+    needs: preflight
+    if: needs.preflight.outputs.run_macos == 'true'
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Verify the selected stable Xcode
+        run: |
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version
+          xcodebuild -showsdks
+          swift --version
+      - name: Check project structure
+        run: python3 scripts/verify_structure.py
+      - name: Run Swift package domain tests when present
+        run: python3 scripts/ci/run_ios.py package
+      - name: Build and execute available XCTest and XCUITest targets
+        run: python3 scripts/ci/run_ios.py simulator
+      - name: Collect results and failure attachments
+        if: always() && !cancelled()
+        env:
+          CI_JOB_STATUS: ${{ job.status }}
+        run: python3 scripts/ci/run_ios.py collect
+      - name: Publish logs, xcresult and failure screenshots
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ios-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ci-results/
+          retention-days: 3
+          if-no-files-found: warn
+          include-hidden-files: false
+      - name: Shut down the selected simulator
+        if: always()
+        run: python3 scripts/ci/run_ios.py cleanup
