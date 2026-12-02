@@ -17,7 +17,7 @@ Changing visibility is the owner's decision (Settings → General → Danger Zon
 | Stage | Runner | Behavior |
 | --- | --- | --- |
 | CI preflight | `ubuntu-24.04` | Runs the CI helper unit tests, computes the PR/push diff, finds the project and shared scheme from `.github/ios-ci.json`. Docs-only and draft PRs stop here. 5-minute timeout. |
-| iOS simulator | `macos-26-intel` | Pinned Xcode 26.6. Structure check, `swift test` for `SlangenwisselDomain`, then `xcodebuild test` (integration + UI tests) on the newest eligible installed iPhone simulator, unsigned. 25-minute timeout. |
+| iOS simulator | `macos-26-intel` | Pinned Xcode 26.6. Structure check, `swift test` for `SlangenwisselDomain`, then `build-for-testing` while the newest eligible installed iPhone simulator boots (first boot on Intel runs a ~3 minute data migration), then `test-without-building` (integration + UI tests), unsigned. 25-minute timeout. |
 | Results | same job | `ios-results-<run>-<attempt>` artifact: logs, Swift JUnit XML, `.xcresult`, failure attachments/screenshot. 3-day retention. |
 | TestFlight | `macos-26-intel` | Manual dispatch from `main` only, with `IOS_RELEASE_ENABLED=true` and the confirmation `UPLOAD_TO_TESTFLIGHT`. 30-minute timeout. |
 

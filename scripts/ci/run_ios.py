@@ -54,20 +54,22 @@ def simulator():
     devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "--json"]))
     device_id = select_simulator((RESULTS / "destinations.log").read_text(), devices)
     (RESULTS / "simulator-id.txt").write_text(device_id)
-    if os.environ.get("GITHUB_ACTIONS") == "true":
-        # GitHub-hosted runner is ephemeral; clear only our verified selected iPhone.
-        subprocess.run(["xcrun", "simctl", "shutdown", device_id], capture_output=True)
-        subprocess.run(["xcrun", "simctl", "erase", device_id], check=True, timeout=60)
+    # Start booting now and compile meanwhile: on the Intel runner a never-used simulator spends
+    # ~3 minutes on first-boot data migration (seen in CI), which then overlaps the build.
+    # No erase: the hosted runner is ephemeral, and erasing only forces that migration again.
     subprocess.run(["xcrun", "simctl", "boot", device_id], capture_output=True)
-    subprocess.run(["xcrun", "simctl", "bootstatus", device_id, "-b"], check=True, timeout=180)
+    destination = ["-destination", f"platform=iOS Simulator,id={device_id}", "-destination-timeout", "60",
+                   "-derivedDataPath", "DerivedData/CI"]
     # On a local Mac, remove/rename an earlier ci-results/ios.xcresult before re-running.
-    action = "test" if project["tests"] else "build"
-    command = common + [action, "-destination", f"platform=iOS Simulator,id={device_id}",
-                        "-destination-timeout", "60", "-derivedDataPath", "DerivedData/CI",
-                        "-resultBundlePath", str(RESULTS / "ios.xcresult")] + SIGNING
-    if project["tests"]:
-        command += ["-parallel-testing-enabled", "NO", "-maximum-concurrent-test-simulator-destinations", "1"]
-    run(command, "xcodebuild.log")
+    if not project["tests"]:
+        run(common + ["build"] + destination + ["-resultBundlePath", str(RESULTS / "ios.xcresult")] + SIGNING, "xcodebuild.log")
+        return
+    run(common + ["build-for-testing"] + destination + SIGNING, "xcodebuild-build.log")
+    subprocess.run(["xcrun", "simctl", "bootstatus", device_id, "-b"], check=True, timeout=600)
+    run(common + ["test-without-building"] + destination
+        + ["-resultBundlePath", str(RESULTS / "ios.xcresult"),
+           "-parallel-testing-enabled", "NO", "-maximum-concurrent-test-simulator-destinations", "1"] + SIGNING,
+        "xcodebuild.log")
 
 
 def package():

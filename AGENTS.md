@@ -34,7 +34,7 @@
 
 ## Troubleshooting CI
 
-Use `gh run list/view/download --repo jeroenfurst/ios-slangensysteem-app`. Inspect `swift-test.log`, `swift-tests*.xml`, `xcodebuild.log`, `destinations.log` and `ios.xcresult` from the `ios-results-*` artifact. Fix the first compiler diagnostic; do not disable strict concurrency, remove tests, use `continue-on-error` or raise timeouts to make CI green. See `docs/CI-CD.md`.
+Use `gh run list/view/download --repo jeroenfurst/ios-slangensysteem-app`. Inspect `swift-test.log`, `swift-tests*.xml`, `xcodebuild-build.log` (compile), `xcodebuild.log` (tests), `destinations.log` and `ios.xcresult` from the `ios-results-*` artifact. Fix the first compiler diagnostic; do not disable strict concurrency, remove tests, use `continue-on-error` or raise timeouts to make CI green. See `docs/CI-CD.md`.
 
 ## Release boundary
 
