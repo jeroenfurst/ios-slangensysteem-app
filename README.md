@@ -1,64 +1,68 @@
 # Slangenwissel
 
-Een kleine, volledig offline iOS-app voor coaches van Nederlandse U8-, U10- en U12-basketbalteams. Maak één team aan, vink aanwezige spelers aan, pas zo nodig hun volgorde aan en bekijk meteen de acht officiële wisselperiodes. In wedstrijdmodus zie je de huidige vijf spelers en bij elke overgang wie erin en eruit gaat.
+<img src="Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="96" alt="Slangenwissel-icoon" align="right">
+
+Een kleine, volledig offline iOS-app voor coaches van Nederlandse U8-, U10- en U12-basketbalteams. Maak je team aan, vink de aanwezige spelers aan, zet ze in volgorde en je ziet meteen het officiële NBB-wisselschema voor de acht achtsten. Tijdens de wedstrijd swipe je per achtste door de opstellingen, met wie erin en eruit gaat.
 
 This application is not an official product of the Nederlandse Basketball Bond.
 
-## Stand van de MVP
+## Functies
 
-- Native SwiftUI-app voor iPhone, met een schaalbare iPad-weergave; iOS 17 of nieuwer.
-- SwiftData bewaart team, spelers en wedstrijdsnapshots uitsluitend op het toestel. Er is geen backend, login, analytics, tracking, advertentie-SDK of externe dependency.
-- Ondersteunt de officiële NBB-tabellen voor **6 t/m 12 spelers**. Voor andere aantallen maakt de app geen zelfbedacht schema.
-- Het schema toont alle acht periodes, vijf spelers per periode en de speeltijd in periodes en minuten. Eerdere wedstrijden zijn lokaal te openen.
+- **Team en spelers**: naam, optioneel shirtnummer, vaste volgorde, actief/inactief. Alles wordt lokaal op het toestel bewaard (SwiftData).
+- **Nieuwe wedstrijd**: optioneel tegenstander en datum/tijd, aanwezigheid, volgorde voor deze wedstrijd. Ondersteunt de officiële NBB-tabellen voor **6 t/m 12 spelers**; voor andere aantallen maakt de app geen zelfbedacht schema.
+- **Opstelling**: raster met kwart- en helftindeling zoals op het NBB-formulier, of per achtste, plus speeltijd (beurten en minuten).
+- **Wedstrijdmodus**: grote startknop, daarna één pagina per achtste. Swipe heen en terug of tik op de bolletjes, met per overgang wie erin en eruit gaat.
+- **Blessurewissel** (bescheiden icoon): vervang een geblesseerde speler voor de rest van die achtste. De app stelt de eerstvolgende voor: de bankspeler die volgens het schema het eerst weer speelt. Het schema voor de volgende achtsten verandert niet.
+- **Beoordeling**: na de laatste achtste geef je de opstelling 1–5 sterren en een notitie. Je kunt dit overslaan of later aanpassen.
+- Nederlands en Engels, donkere modus, iPhone en iPad (iOS 17+).
 
 ## Officiële bron en regels
 
-De patronen in [`SnakePatterns.swift`](SnakeCoach/Domain/SnakePatterns.swift) zijn overgenomen uit het [NBB-document “Wisseltechniek U8-U10-U12”](https://basketball.nl/app/uploads/2025/06/NBBwisselschemaminiU8U10U12-1.pdf), waarnaar de [NBB-documentenpagina voor seizoen 2026-2027](https://basketball.nl/kennishub/competitiezaken/documenten-en-formulieren/) verwijst. Het PDF zelf vermeldt geen seizoensnummer; het bestand staat in de map `2025/06`. De X-vakjes zijn per spelerpositie en per periode uitgelezen. De onafhankelijke testfixture in `SnakeCoachTests/Fixtures/official-patterns.json` bevat de kolomtoewijzingen uit hetzelfde PDF.
+De patronen in [`SnakePatterns.swift`](Sources/Domain/SnakePatterns.swift) komen uit het [NBB-document "Wisseltechniek U8-U10-U12"](https://basketball.nl/app/uploads/2025/06/NBBwisselschemaminiU8U10U12-1.pdf), waarnaar de [NBB-documentenpagina voor 2026-2027](https://basketball.nl/kennishub/competitiezaken/documenten-en-formulieren/) verwijst. De onafhankelijke fixture `Tests/Domain/Fixtures/official-patterns.json` bevat de kolomtoewijzingen uit hetzelfde PDF. Zowel de Swift-tests als `scripts/verify_structure.py` controleren dat beide gelijk zijn.
 
-De NBB beschrijft [acht periodes van vier minuten](https://basketball.nl/kennishub/competitiezaken/aangepaste-regels-u8-u10-u12/), wissels tussen de periodes en een blessure-uitzondering. Deze MVP maakt het schema vóór de wedstrijd. Een blessure tijdens een periode vraagt om toepassing van de actuele NBB-regel door de coach; de app herschrijft het officiële raster niet automatisch.
+De NBB beschrijft [acht periodes van vier minuten](https://basketball.nl/kennishub/competitiezaken/aangepaste-regels-u8-u10-u12/) met wissels tussen de periodes en een uitzondering bij blessures. Pas bij een blessure de actuele NBB-regel toe; de app helpt alleen bij het kiezen van de invaller. Controleer vóór een nieuw seizoen of de NBB het PDF heeft vervangen.
 
-Controleer vóór een nieuw seizoen of de NBB de gelinkte PDF heeft vervangen. Bij wijziging moeten de patroondata én fixture samen tegen de nieuwe primaire bron worden herzien.
+## Opbouw
 
-## Architectuur
+Dezelfde opzet als FamilyFlow:
 
-`SnakeRotationEngine` is een pure domain service zonder SwiftUI of SwiftData. `SnakePatterns` bevat de vaste officiële rasters. `Team`, `Player` en `Game` zijn lokale SwiftData-modellen. Een `GameSnapshot` bewaart namen en rotatie zoals die bij het maken van de wedstrijd waren; latere wijzigingen in het team veranderen oude wedstrijden niet. De UI bestaat uit home, teambeheer, wedstrijdvoorbereiding, schema en wedstrijdmodus.
-
-Er is bewust geen cloud, account of netwerkrecht. De app kan daardoor volledig zonder internet werken. De App Store-privacyverklaring kan uitgaan van uitsluitend lokaal verwerkte gegevens, mits later geen netwerkfunctionaliteit wordt toegevoegd.
-
-## Lokaal starten en testen
-
-Vereist: een Mac met stabiele Xcode 27 en de iOS 27-simulator. Open `SnakeCoach.xcodeproj`, kies de gedeelde scheme `SnakeCoach` en druk op Run. Een gratis Personal Team kan voor ontwikkeling op een eigen toestel worden gekozen onder **Signing & Capabilities**; wijzig ook de bundle identifier naar een eigen unieke waarde. Simulator-builds en CI hebben geen signing nodig.
-
-```sh
-xcodebuild -resolvePackageDependencies -project SnakeCoach.xcodeproj -scheme SnakeCoach
-xcodebuild build -project SnakeCoach.xcodeproj -scheme SnakeCoach -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
-xcodebuild test -project SnakeCoach.xcodeproj -scheme SnakeCoach -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
+```
+Package.swift            SlangenwisselDomain: Sources/Domain + Tests/Domain (Swift Testing)
+Sources/Domain/          Schema-engine, NBB-patronen, blessurewissel, beoordeling (alleen Foundation)
+Sources/Persistence/     SwiftData-modellen (Team, Player, Game) en AppStore
+Sources/UI/              SwiftUI-schermen, Theme.swift (kleuren, kaarten, logo, sterren)
+Tests/Integration/       XCTest in de app: SwiftData heropenen, nieuwe velden
+Tests/UI/                XCUITest: team → spelers → opstelling → swipen → beoordeling
+Resources/               Assets (icoon, logo, kleuren), Localizable.strings (gegenereerd), PrivacyInfo
+Config/                  Base.xcconfig (+ eigen Local.xcconfig, genegeerd), Info.plist (gegenereerd)
+scripts/                 generate_project.py, generate_assets.py, localizations.py, verify_structure.py, ci/
+docs/                    DESIGN.md, CI-CD.md, RELEASE.md
 ```
 
-De engine-tests controleren voor elk officieel spelersaantal de exacte posities per periode, unieke spelers, 40 spelerperiodes, speeltijd, volgorde en gecontroleerde foutafhandeling. De persistentietest heropent een lokale SwiftData-store.
+Een `GameSnapshot` bewaart namen en rotatie zoals ze bij het maken van de wedstrijd waren; latere teamwijzigingen veranderen oude wedstrijden niet. Er is bewust geen cloud, account of netwerktoegang. Logo en kleuren staan in [`docs/DESIGN.md`](docs/DESIGN.md).
 
-Na het toevoegen van Swift-bestanden of resources kun je de projectfile verversen met `python3 tools/generate_xcode_project.py`.
+## Ontwikkelen op Windows
+
+Swift en Xcode draaien alleen op macOS, dus CI bouwt en test. Lokaal:
+
+```powershell
+python scripts/generate_project.py
+```
+
+```powershell
+python scripts/verify_structure.py
+```
+
+```powershell
+python -m unittest discover -s scripts/ci/tests -v
+```
+
+Strings wijzig je in `scripts/localizations.py`, kleuren en logo in `scripts/generate_assets.py`. Draai daarna het bijbehorende script.
+
+## Op een Mac
+
+Maak `Config/Local.xcconfig` met je eigen `APP_BUNDLE_IDENTIFIER` en `DEVELOPMENT_TEAM`, open `Slangenwissel.xcodeproj` en kies de scheme `Slangenwissel`. Een gratis Personal Team volstaat voor je eigen iPhone. Simulator-builds hebben geen signing nodig.
 
 ## GitHub Actions
 
-`ci.yml` draait op push naar `main` en iedere pull request: Xcode 27 selecteren, dependencies resolven, unsigned simulator-build en unit-tests. `release.yml` start uitsluitend bij tags `v*`; die maakt een ondertekend archive, exporteert een IPA en uploadt deze naar App Store Connect voor TestFlight. Er is geen automatische productiepublicatie.
-
-De release vereist een betaald Apple Developer Program-lidmaatschap, een App Store Connect-apprecord en een distributiecertificaat/provisioning profile voor de eigen bundle ID. Stel in GitHub de repositoryvariabele `APP_BUNDLE_ID` in en voeg deze **Secrets** toe:
-
-| Secret | Inhoud |
-| --- | --- |
-| `APPLE_TEAM_ID` | Apple Developer Team ID |
-| `APPLE_PROVISIONING_PROFILE_NAME` | Naam van het App Store-distributieprofiel |
-| `APPLE_PROVISIONING_PROFILE_BASE64` | Base64 van het `.mobileprovision`-bestand |
-| `APPLE_CERTIFICATE_P12_BASE64` | Base64 van het distributiecertificaat met private sleutel |
-| `APPLE_CERTIFICATE_PASSWORD` | Wachtwoord van de `.p12` |
-| `KEYCHAIN_PASSWORD` | Een willekeurig sterk tijdelijk keychain-wachtwoord |
-| `APP_STORE_CONNECT_KEY_ID` | App Store Connect API Key ID |
-| `APP_STORE_CONNECT_ISSUER_ID` | App Store Connect Issuer ID |
-| `APP_STORE_CONNECT_PRIVATE_KEY` | Volledige inhoud van de `.p8`-sleutel |
-
-Gebruik voor `APP_BUNDLE_ID` dezelfde identifier als in het App Store Connect-apprecord en het provisioning profile. Certificaten en sleutels horen nooit in Git. Maak na succesvolle CI een tag zoals `v0.1.0` en push deze naar GitHub om de TestFlight-pipeline te starten. Controleer daarna in App Store Connect de verwerking en wijs de build aan testers toe.
-
-## Verificatie
-
-De app is op de GitHub-hosted Xcode 27-runner als iOS-simulator-app gebouwd. Alle vier unit-tests zijn geslaagd, inclusief een test die een SwiftData-store opnieuw opent. Deze repository is op Windows opgesteld; een handmatige UI-controle op een fysieke iPhone en de ondertekende TestFlight-export vereisen nog de eigen Apple Developer-configuratie.
+Zie [`docs/CI-CD.md`](docs/CI-CD.md). Kort: een Linux-preflight, daarna één macOS-simulatorjob (domeintests, integratietests, UI-test) op standaard GitHub-runners, die voor een publieke repository gratis zijn. TestFlight-uploads gaan alleen handmatig vanaf `main`, na expliciete activering. Handmatige tests op een iPhone staan in [`docs/RELEASE.md`](docs/RELEASE.md).

@@ -1,0 +1,4 @@
+APP_DISPLAY_NAME = Slangenwissel
+APP_BUNDLE_IDENTIFIER = com.example.Slangenwissel
+// Set your own bundle identifier and DEVELOPMENT_TEAM in an untracked Config/Local.xcconfig.
+#include? "Local.xcconfig"
