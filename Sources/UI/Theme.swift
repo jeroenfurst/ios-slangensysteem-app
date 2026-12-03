@@ -71,7 +71,7 @@ struct StarRating: View {
                     .foregroundStyle(value <= stars ? Color.brandStar : Color.secondary)
                 if isEditable {
                     Button { stars = value } label: { symbol.frame(minWidth: 44, minHeight: 44) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
                         .accessibilityLabel(Text(verbatim: String(format: NSLocalizedString("review.stars.a11y", comment: ""), value)))
                         .accessibilityAddTraits(value == stars ? .isSelected : [])
                         .accessibilityIdentifier("review.star.\(value)")
@@ -97,5 +97,20 @@ private struct StarAccessibility: ViewModifier {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: String(format: NSLocalizedString("review.stars.a11y", comment: ""), stars)))
         }
+    }
+}
+
+/// Compact skill level next to a player name (premium).
+struct SkillBadge: View {
+    let skill: Int
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Image(systemName: "star.fill").foregroundStyle(Color.brandStar)
+            Text(verbatim: "\(SkillLevel.value(skill))").monospacedDigit()
+        }
+        .font(.caption.weight(.semibold))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: String(format: NSLocalizedString("player.skill.a11y", comment: ""), SkillLevel.value(skill))))
     }
 }

@@ -9,6 +9,8 @@ final class Player {
     var jerseyNumber: String?
     var defaultOrder: Int
     var isActive: Bool
+    /// Premium: 1-5 stars, nil = not set (counts as average). Added after the first release.
+    var skill: Int? = nil
 
     init(teamID: UUID, name: String, jerseyNumber: String? = nil, defaultOrder: Int) {
         self.id = UUID()
@@ -20,6 +22,6 @@ final class Player {
     }
 
     var rotationPlayer: RotationPlayer {
-        RotationPlayer(id: id, name: name, jerseyNumber: jerseyNumber)
+        RotationPlayer(id: id, name: name, jerseyNumber: jerseyNumber, skill: skill)
     }
 }

@@ -3,6 +3,7 @@ import SwiftData
 
 struct NewGameView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     @Query private var allPlayers: [Player]
     let team: Team
     @State private var selectedIDs: Set<UUID> = []
@@ -13,6 +14,10 @@ struct NewGameView: View {
     @State private var scheduledAt = Date.now
     @State private var generatedGame: Game?
     @State private var createdGame: Game?
+    @State private var strategy: LineupStrategy = .custom
+    @State private var isOptimizing = false
+    @State private var showingPremium = false
+    @Environment(PremiumStore.self) private var premium
     @State private var errorMessage: String?
     @State private var initialized = false
 
@@ -64,6 +69,32 @@ struct NewGameView: View {
             } else {
                 List {
                     Section {
+                        Picker(selection: strategyChoice) {
+                            ForEach(LineupStrategy.allCases, id: \.self) { option in
+                                HStack {
+                                    StrategyName(strategy: option)
+                                    if !PremiumRules.canUse(option, isPremium: premium.isPremium) {
+                                        Image(systemName: "lock.fill")
+                                    }
+                                }
+                                .tag(option)
+                            }
+                        } label: {
+                            Text("strategy.title")
+                        }
+                        .pickerStyle(.menu)
+                        .disabled(isOptimizing)
+                        .accessibilityIdentifier("game.strategy")
+                    } footer: {
+                        StrategyHelp(strategy: strategy, isPremium: premium.isPremium)
+                    }
+                    Section {
+                        if isOptimizing {
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                Text("strategy.working").foregroundStyle(.secondary)
+                            }
+                        }
                         ForEach(Array(orderedPlayers.enumerated()), id: \.element.id) { index, player in
                             HStack(spacing: 12) {
                                 Text(verbatim: "\(index + 1)")
@@ -71,11 +102,16 @@ struct NewGameView: View {
                                     .foregroundStyle(.secondary)
                                     .frame(width: 22)
                                 PlayerLabel(name: player.name, jerseyNumber: player.jerseyNumber)
+                                if premium.isPremium, let skill = player.skill {
+                                    SkillBadge(skill: skill)
+                                }
                             }
                             .frame(minHeight: 44)
                         }
                         .onMove { source, destination in
                             orderedIDs.move(fromOffsets: source, toOffset: destination)
+                            // Dragging by hand turns the chosen strategy into the coach's own order.
+                            strategy = .custom
                         }
                     } footer: {
                         Text("game.order.help")
@@ -91,7 +127,8 @@ struct NewGameView: View {
                     .foregroundStyle(.secondary)
                 Button {
                     if step == 0 {
-                        orderedIDs = activePlayers.filter { selectedIDs.contains($0.id) }.map(\.id)
+                        orderedIDs = defaultOrder.map(\.id)
+                        strategy = .custom
                         step = 1
                     } else { generate() }
                 } label: {
@@ -100,7 +137,7 @@ struct NewGameView: View {
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(!countSupported)
+                .disabled(!countSupported || isOptimizing)
                 .accessibilityIdentifier("game.primary")
                 if !countSupported {
                     Text("game.supportedCounts")
@@ -126,6 +163,13 @@ struct NewGameView: View {
             selectedIDs = Set(activePlayers.map(\.id))
             initialized = true
         }
+        .sheet(isPresented: $showingPremium) { PremiumView(reason: .strategy) }
+        // The new game was deleted from its schedule: go back home instead of to this wizard.
+        .onChange(of: generatedGame) { _, current in
+            guard current == nil, let createdGame, isGone(createdGame) else { return }
+            self.createdGame = nil
+            dismiss()
+        }
         .navigationDestination(item: $generatedGame) { game in
             RotationView(game: game)
         }
@@ -136,6 +180,46 @@ struct NewGameView: View {
             Button("ok", role: .cancel) { errorMessage = nil }
         } message: {
             Text(verbatim: errorMessage ?? "")
+        }
+    }
+
+    /// True when the game no longer exists in the store (deleted from its schedule screen).
+    private func isGone(_ game: Game) -> Bool {
+        let id = game.persistentModelID
+        let remaining = (try? context.fetchCount(FetchDescriptor<Game>(predicate: #Predicate { $0.persistentModelID == id }))) ?? 0
+        return remaining == 0
+    }
+
+    /// Present players in the team's default order: the base for every strategy.
+    private var defaultOrder: [Player] { activePlayers.filter { selectedIDs.contains($0.id) } }
+
+    /// Choosing a premium strategy without premium opens the premium sheet instead.
+    private var strategyChoice: Binding<LineupStrategy> {
+        Binding(get: { strategy }, set: { choice in
+            guard choice != strategy else { return }
+            guard PremiumRules.canUse(choice, isPremium: premium.isPremium) else {
+                showingPremium = true
+                return
+            }
+            strategy = choice
+            apply(choice)
+        })
+    }
+
+    private func apply(_ choice: LineupStrategy) {
+        let players = defaultOrder.map(\.rotationPlayer)
+        guard choice != .custom else {
+            orderedIDs = players.map(\.id)
+            return
+        }
+        isOptimizing = true
+        Task {
+            // Exact search over every arrangement; off the main thread to keep the UI responsive.
+            let result = await Task.detached(priority: .userInitiated) {
+                LineupOptimizer().order(players, strategy: choice)
+            }.value
+            if strategy == choice { orderedIDs = result.map(\.id) }
+            isOptimizing = false
         }
     }
 
@@ -151,8 +235,9 @@ struct NewGameView: View {
             let game = try Game(team: team,
                                 snapshot: GameSnapshot(selectedPlayers: selected, orderedPlayers: ordered, rotation: rotation),
                                 opponent: opponent, scheduledAt: hasDate ? scheduledAt : nil)
+            game.strategy = strategy
             // Going back and creating again replaces the line-up made a moment ago instead of duplicating it.
-            if let previous = createdGame, previous.status == .planned { context.delete(previous) }
+            if let previous = createdGame, !isGone(previous), previous.status == .planned { context.delete(previous) }
             context.insert(game)
             try context.save()
             createdGame = game
@@ -216,5 +301,36 @@ struct MatchDetailsEditor: View {
             }
         }
         .presentationDetents([.medium])
+    }
+}
+
+struct StrategyName: View {
+    let strategy: LineupStrategy
+
+    var body: some View {
+        switch strategy {
+        case .custom: Text("strategy.custom")
+        case .balanced: Text("strategy.balanced")
+        case .strongStart: Text("strategy.strongStart")
+        case .strongFinish: Text("strategy.strongFinish")
+        }
+    }
+}
+
+private struct StrategyHelp: View {
+    let strategy: LineupStrategy
+    let isPremium: Bool
+
+    var body: some View {
+        if !isPremium {
+            Text("strategy.help.free")
+        } else {
+            switch strategy {
+            case .custom: Text("strategy.help.custom")
+            case .balanced: Text("strategy.help.balanced")
+            case .strongStart: Text("strategy.help.strongStart")
+            case .strongFinish: Text("strategy.help.strongFinish")
+            }
+        }
     }
 }

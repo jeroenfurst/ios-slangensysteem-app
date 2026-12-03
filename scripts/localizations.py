@@ -101,6 +101,49 @@ error.unsupportedPlayerCount|Voor %d spelers publiceert de NBB geen schema. Kies
 error.invalidPeriodCount|Het officiële schema bestaat uit precies 8 achtsten.|The official schedule has exactly 8 periods.
 error.duplicatePlayer|Een speler staat dubbel in de wedstrijdvolgorde.|A player appears twice in the game order.
 error.invalidOfficialPattern|Het officiële wisselschema kon niet worden geladen.|The official rotation could not be loaded.
+premium.title|Slangenwissel Premium|Slangenwissel Premium
+premium.badge|Premium|Premium
+premium.feature.games|Onbeperkt wedstrijden bewaren|Keep unlimited games
+premium.feature.skills|Spelersniveau van 1 tot 5 sterren|Player skill from 1 to 5 stars
+premium.feature.strategies|Automatisch opstellen: hele wedstrijd in balans, sterk beginnen of sterk eindigen|Automatic line-ups: balanced all game, strong start or strong finish
+premium.owned|Je hebt Premium. Bedankt!|You have Premium. Thank you!
+premium.buy|Ontgrendel voor %@|Unlock for %@
+premium.unavailable|Premium is nu niet beschikbaar|Premium is not available right now
+premium.restore|Aankoop herstellen|Restore purchase
+premium.footnote|Eenmalige aankoop, geen abonnement. Werkt op al je apparaten met hetzelfde Apple-account. Alles blijft offline op je toestel.|One-time purchase, no subscription. Works on all your devices with the same Apple Account. Everything stays offline on your device.
+premium.reason.gameLimit|De gratis versie bewaart %d wedstrijden. Verwijder een oude wedstrijd of ontgrendel Premium.|The free version keeps %d games. Delete an old game or unlock Premium.
+premium.reason.skills|Geef spelers een niveau en laat de app de opstelling in balans brengen.|Give players a skill level and let the app balance the line-up.
+premium.reason.strategy|Automatisch opstellen werkt met het spelersniveau en is onderdeel van Premium.|Automatic line-ups use player skill and are part of Premium.
+premium.reason.info|Steun de app en krijg meer mogelijkheden.|Support the app and get more options.
+premium.error.unverified|De aankoop kon niet worden geverifieerd. Probeer het opnieuw of herstel je aankoop.|The purchase could not be verified. Try again or restore your purchase.
+error.title|Dat lukte niet|Something went wrong
+home.freeCount|%d van %d gratis|%d of %d free
+games.all|Alle wedstrijden (%d)|All games (%d)
+games.delete.hint|Houd een wedstrijd ingedrukt om hem te verwijderen.|Touch and hold a game to delete it.
+game.delete|Verwijder wedstrijd|Delete game
+game.delete.title|Wedstrijd verwijderen?|Delete game?
+game.delete.message|De opstelling, wissels en beoordeling worden van dit toestel verwijderd. Dit kan niet ongedaan worden gemaakt.|The line-up, substitutions and review are removed from this device. This cannot be undone.
+game.actions|Wedstrijdacties|Game actions
+game.locked|Afgerond|Finished
+game.reopen|Heropenen|Reopen
+game.reopen.title|Wedstrijd heropenen?|Reopen game?
+game.reopen.message|Je kunt dan weer wisselen en de wedstrijd opnieuw afronden. Je beoordeling blijft bewaard en kun je bij het afronden aanpassen.|You can then substitute and finish the game again. Your review is kept and can be changed when finishing.
+rotation.strength|Niveau|Skill
+player.skill|Niveau|Skill
+player.skill.clear|Wis|Clear
+player.skill.help|Alleen voor jou, om automatisch een gebalanceerde opstelling te maken. Zonder niveau telt een speler als gemiddeld (3).|Just for you, to create balanced line-ups automatically. Without a level a player counts as average (3).
+player.skill.a11y|Niveau %d van 5|Skill %d of 5
+strategy.title|Opstelling|Line-up
+strategy.working|Beste opstelling zoeken…|Finding the best line-up…
+strategy.custom|Eigen volgorde|Own order
+strategy.balanced|Hele wedstrijd in balans|Balanced all game
+strategy.strongStart|Sterk beginnen|Strong start
+strategy.strongFinish|Sterk eindigen|Strong finish
+strategy.help.free|Sleep spelers in je eigen volgorde. Met Premium kan de app ook automatisch opstellen op basis van spelersniveau.|Drag players into your own order. With Premium the app can also build the line-up from player skill.
+strategy.help.custom|De volgorde bepaalt welke speler op welke rij van het officiële NBB-schema staat. Alleen deze wedstrijd verandert.|The order decides which player takes which row of the official NBB schedule. Only this game changes.
+strategy.help.balanced|Het totale niveau op het veld is in elke achtste zo gelijk mogelijk. Het NBB-schema zelf verandert niet; je kunt daarna nog slepen.|Total skill on court is as equal as possible in every period. The NBB schedule itself does not change; you can still drag afterwards.
+strategy.help.strongStart|Het sterkste vijftal staat in achtste 1 en 2, de rest zo gelijk mogelijk. Het NBB-schema zelf verandert niet.|The strongest five play periods 1 and 2, the rest as equal as possible. The NBB schedule itself does not change.
+strategy.help.strongFinish|Het sterkste vijftal staat in achtste 7 en 8, de rest zo gelijk mogelijk. Het NBB-schema zelf verandert niet.|The strongest five play periods 7 and 8, the rest as equal as possible. The NBB schedule itself does not change.
 '''
 
 values = {"nl": {}, "en": {}}

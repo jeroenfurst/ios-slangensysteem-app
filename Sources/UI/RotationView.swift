@@ -1,65 +1,24 @@
 import SwiftUI
 
 struct RotationView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Environment(PremiumStore.self) private var premium
     @Bindable var game: Game
     @State private var selection = 0
     @State private var showingGameMode = false
     @State private var showingDetails = false
-    @State private var showingReview = false
+    @State private var confirmingDelete = false
+    @State private var confirmingReopen = false
+    /// Set right before deleting, so the body never reads a deleted model.
+    @State private var isDeleted = false
 
     var body: some View {
         Group {
-            if let snapshot = game.snapshot {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        MatchHeader(game: game) { showingDetails = true }
-
-                        if let review = game.review {
-                            ReviewSummary(review: review) { showingReview = true }
-                        }
-
-                        Picker(selection: $selection) {
-                            Text("rotation.grid").tag(0)
-                            Text("rotation.perPeriod").tag(1)
-                        } label: {
-                            Text("rotation.view")
-                        }
-                        .pickerStyle(.segmented)
-
-                        if selection == 0 {
-                            RotationMatrix(rotation: snapshot.rotation, orderedPlayers: snapshot.orderedPlayers,
-                                           substitutions: game.substitutions)
-                        } else {
-                            ForEach(snapshot.rotation.periods, id: \.number) { period in
-                                VStack(alignment: .leading, spacing: 10) {
-                                    PeriodTitle(period: period)
-                                    ForEach(snapshot.rotation.lineup(for: period.number, applying: game.substitutions)) { player in
-                                        PlayerLabel(name: player.name, jerseyNumber: player.jerseyNumber)
-                                    }
-                                }
-                                .brandCard()
-                            }
-                        }
-                        ParticipationView(statistics: snapshot.rotation.playerStatistics)
-                    }
-                    .frame(maxWidth: 800)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                }
-                .safeAreaInset(edge: .bottom) {
-                    Button { showingGameMode = true } label: {
-                        Label(startTitle, systemImage: game.status == .finished ? "eye.fill" : "play.fill")
-                            .font(.title3.bold())
-                            .frame(maxWidth: .infinity, minHeight: 56)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("game.start")
-                    .padding()
-                    .background(.regularMaterial)
-                }
-                .fullScreenCover(isPresented: $showingGameMode) {
-                    GameModeView(game: game, snapshot: snapshot)
-                }
+            if isDeleted {
+                Color.clear
+            } else if let snapshot = game.snapshot {
+                content(snapshot)
             } else {
                 ContentUnavailableView("rotation.unreadable", systemImage: "exclamationmark.triangle")
             }
@@ -67,8 +26,111 @@ struct RotationView: View {
         .brandScreen()
         .navigationTitle(Text("rotation.title"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !isDeleted {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        if game.isLocked {
+                            Button { confirmingReopen = true } label: {
+                                Label("game.reopen", systemImage: "lock.open")
+                            }
+                        } else {
+                            Button { showingDetails = true } label: {
+                                Label("match.details.edit", systemImage: "square.and.pencil")
+                            }
+                        }
+                        Button(role: .destructive) { confirmingDelete = true } label: {
+                            Label("game.delete", systemImage: "trash")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel(Text("game.actions"))
+                    .accessibilityIdentifier("game.actions")
+                }
+            }
+        }
         .sheet(isPresented: $showingDetails) { MatchDetailsEditor(game: game) }
-        .sheet(isPresented: $showingReview) { GameReviewView(game: game) }
+        .confirmationDialog(Text("game.reopen.title"), isPresented: $confirmingReopen, titleVisibility: .visible) {
+            Button("game.reopen") {
+                game.reopen()
+                try? context.save()
+            }
+            Button("cancel", role: .cancel) {}
+        } message: {
+            Text("game.reopen.message")
+        }
+        .confirmationDialog(Text("game.delete.title"), isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("game.delete", role: .destructive) {
+                isDeleted = true
+                context.delete(game)
+                try? context.save()
+                dismiss()
+            }
+            Button("cancel", role: .cancel) {}
+        } message: {
+            Text("game.delete.message")
+        }
+    }
+
+    private func content(_ snapshot: GameSnapshot) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                MatchHeader(game: game)
+
+                if game.isLocked {
+                    Label("game.locked", systemImage: "lock.fill")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+
+                if let review = game.review {
+                    ReviewSummary(review: review)
+                }
+
+                Picker(selection: $selection) {
+                    Text("rotation.grid").tag(0)
+                    Text("rotation.perPeriod").tag(1)
+                } label: {
+                    Text("rotation.view")
+                }
+                .pickerStyle(.segmented)
+
+                if selection == 0 {
+                    RotationMatrix(rotation: snapshot.rotation, orderedPlayers: snapshot.orderedPlayers,
+                                   substitutions: game.substitutions,
+                                   showsStrength: premium.isPremium && snapshot.orderedPlayers.contains { $0.skill != nil })
+                } else {
+                    ForEach(snapshot.rotation.periods, id: \.number) { period in
+                        VStack(alignment: .leading, spacing: 10) {
+                            PeriodTitle(period: period)
+                            ForEach(snapshot.rotation.lineup(for: period.number, applying: game.substitutions)) { player in
+                                PlayerLabel(name: player.name, jerseyNumber: player.jerseyNumber)
+                            }
+                        }
+                        .brandCard()
+                    }
+                }
+                ParticipationView(statistics: snapshot.rotation.playerStatistics)
+            }
+            .frame(maxWidth: 800)
+            .frame(maxWidth: .infinity)
+            .padding()
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button { showingGameMode = true } label: {
+                Label(startTitle, systemImage: game.isLocked ? "eye.fill" : "play.fill")
+                    .font(.title3.bold())
+                    .frame(maxWidth: .infinity, minHeight: 56)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("game.start")
+            .padding()
+            .background(.regularMaterial)
+        }
+        .fullScreenCover(isPresented: $showingGameMode) {
+            GameModeView(game: game, snapshot: snapshot)
+        }
     }
 
     private var startTitle: LocalizedStringKey {
@@ -82,57 +144,53 @@ struct RotationView: View {
 
 private struct MatchHeader: View {
     let game: Game
-    let edit: () -> Void
 
     var body: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: MatchTitle.text(for: game))
-                    .font(.title2.bold())
-                    .foregroundStyle(Color.brandInk)
-                if let date = game.scheduledAt {
-                    Label {
-                        Text(date, format: .dateTime.weekday(.wide).day().month(.wide).hour().minute())
-                    } icon: {
-                        Image(systemName: "calendar")
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: MatchTitle.text(for: game))
+                .font(.title2.bold())
+                .foregroundStyle(Color.brandInk)
+            if let date = game.scheduledAt {
+                Label {
+                    Text(date, format: .dateTime.weekday(.wide).day().month(.wide).hour().minute())
+                } icon: {
+                    Image(systemName: "calendar")
                 }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             }
-            Spacer()
-            Button(action: edit) {
-                Image(systemName: "square.and.pencil")
-                    .font(.title3)
-                    .frame(minWidth: 44, minHeight: 44)
+            if game.strategy != .custom {
+                Label {
+                    StrategyName(strategy: game.strategy)
+                } icon: {
+                    Image(systemName: "scalemass")
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             }
-            .accessibilityLabel(Text("match.details.edit"))
         }
     }
 }
 
+/// Read-only: the review is given once when finishing, and changed only after reopening.
 private struct ReviewSummary: View {
     let review: GameReview
-    let edit: () -> Void
 
     var body: some View {
-        Button(action: edit) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("review.title").font(.headline).foregroundStyle(Color.brandInk)
-                    Spacer()
-                    StarRating(stars: .constant(review.stars), isEditable: false, size: .body)
-                }
-                if let note = review.note {
-                    Text(verbatim: note)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("review.title").font(.headline).foregroundStyle(Color.brandInk)
+                Spacer()
+                StarRating(stars: .constant(review.stars), isEditable: false, size: .body)
             }
-            .brandCard(padding: 16)
+            if let note = review.note {
+                Text(verbatim: note)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+            }
         }
-        .buttonStyle(.plain)
+        .brandCard(padding: 16)
     }
 }
 
@@ -157,6 +215,8 @@ private struct RotationMatrix: View {
     let rotation: Rotation
     let orderedPlayers: [RotationPlayer]
     let substitutions: [InjurySubstitution]
+    /// Premium: show the total skill on court per eighth under the grid.
+    var showsStrength = false
 
     private let cell: CGFloat = 30
 
@@ -192,11 +252,26 @@ private struct RotationMatrix: View {
                             }
                         }
                     }
+                    if showsStrength {
+                        GridRow {
+                            Text("rotation.strength").font(.caption.bold()).frame(width: 120, alignment: .leading)
+                            ForEach(1...GameFormat.periodCount, id: \.self) { number in
+                                Text(verbatim: "\(strength(in: number))")
+                                    .font(.caption.weight(.bold).monospacedDigit())
+                                    .foregroundStyle(Color.brandInk)
+                                    .frame(width: cell)
+                            }
+                        }
+                    }
                 }
                 .padding(16)
             }
             .background(Color.brandSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
+    }
+
+    private func strength(in number: Int) -> Int {
+        rotation.lineup(for: number, applying: substitutions).reduce(0) { $0 + SkillLevel.value($1.skill) }
     }
 
     @ViewBuilder

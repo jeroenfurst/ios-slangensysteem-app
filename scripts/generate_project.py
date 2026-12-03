@@ -32,7 +32,7 @@ plist("Config/Info.plist", {
     "CFBundleDevelopmentRegion": "nl", "CFBundleDisplayName": "$(APP_DISPLAY_NAME)",
     "CFBundleExecutable": "$(EXECUTABLE_NAME)", "CFBundleIdentifier": "$(PRODUCT_BUNDLE_IDENTIFIER)",
     "CFBundleInfoDictionaryVersion": "6.0", "CFBundleName": "$(PRODUCT_NAME)", "CFBundlePackageType": "APPL",
-    "CFBundleShortVersionString": "0.2.0", "CFBundleVersion": "1", "LSRequiresIPhoneOS": True,
+    "CFBundleShortVersionString": "0.3.0", "CFBundleVersion": "1", "LSRequiresIPhoneOS": True,
     "LSApplicationCategoryType": "public.app-category.sports",
     "ITSAppUsesNonExemptEncryption": False,
     "UILaunchScreen": {"UIColorName": "BrandBackground", "UIImageName": "BrandMark"},
