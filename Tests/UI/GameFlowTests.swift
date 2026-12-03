@@ -68,5 +68,18 @@ final class GameFlowTests: XCTestCase {
 
         XCTAssertTrue(app.buttons["game.start"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons["game.start"].label, "Wedstrijd bekijken")
+
+        // Finished games are read-only and can be deleted from the actions menu.
+        app.buttons["game.actions"].tap()
+        let menuDelete = app.buttons["Verwijder wedstrijd"]
+        XCTAssertTrue(menuDelete.waitForExistence(timeout: 5))
+        menuDelete.tap()
+        XCTAssertTrue(app.staticTexts["Wedstrijd verwijderen?"].waitForExistence(timeout: 5))
+        let confirmDelete = app.buttons["Verwijder wedstrijd"].firstMatch
+        XCTAssertTrue(confirmDelete.waitForExistence(timeout: 5))
+        confirmDelete.tap()
+        XCTAssertTrue(app.buttons["home.newGame"].waitForExistence(timeout: 10))
+        let deletedRow = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Lions")).firstMatch
+        XCTAssertFalse(deletedRow.waitForExistence(timeout: 2))
     }
 }

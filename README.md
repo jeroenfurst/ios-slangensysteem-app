@@ -14,6 +14,8 @@ This application is not an official product of the Nederlandse Basketball Bond.
 - **Wedstrijdmodus**: grote startknop, daarna één pagina per achtste. Swipe heen en terug of tik op de bolletjes, met per overgang wie erin en eruit gaat.
 - **Blessurewissel** (bescheiden icoon): vervang een geblesseerde speler voor de rest van die achtste. De app stelt de eerstvolgende voor: de bankspeler die volgens het schema het eerst weer speelt. Het schema voor de volgende achtsten verandert niet.
 - **Beoordeling**: na de laatste achtste geef je de opstelling 1–5 sterren en een notitie. Je kunt dit overslaan of later aanpassen.
+- **Wedstrijden beheren**: verwijderen via het menu van een wedstrijd of door een wedstrijd ingedrukt te houden. Een afgeronde wedstrijd is alleen-lezen tot je hem heropent; de beoordeling geef je één keer bij het afronden.
+- **Gratis en Premium**: gratis bewaar je maximaal 3 wedstrijden. **Slangenwissel Premium** (eenmalige in-app aankoop, geen abonnement) geeft onbeperkt wedstrijden, een spelersniveau van 1 tot 5 sterren en automatisch opstellen: *hele wedstrijd in balans*, *sterk beginnen* of *sterk eindigen*. De app zoekt dan exact de beste verdeling van spelers over de rijen van het NBB-schema; het schema zelf verandert niet.
 - Nederlands en Engels, donkere modus, iPhone en iPad (iOS 17+).
 
 ## Officiële bron en regels

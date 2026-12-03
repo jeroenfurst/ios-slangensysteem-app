@@ -28,6 +28,7 @@ final class Game {
     var opponent: String? = nil
     var scheduledAt: Date? = nil
     var substitutionsData: Data? = nil
+    var strategyRaw: String? = nil
 
     init(team: Team, snapshot: GameSnapshot, opponent: String? = nil, scheduledAt: Date? = nil) throws {
         self.id = UUID()
@@ -59,6 +60,19 @@ final class Game {
     var status: GameStatus {
         get { GameStatus(rawValue: statusRaw) ?? .planned }
         set { statusRaw = newValue.rawValue }
+    }
+
+    /// How the order was made; nil for games from before strategies existed.
+    var strategy: LineupStrategy {
+        get { strategyRaw.flatMap(LineupStrategy.init(rawValue:)) ?? .custom }
+        set { strategyRaw = newValue.rawValue }
+    }
+
+    /// A finished game is read-only until the coach reopens it; the review is kept.
+    var isLocked: Bool { status == .finished }
+
+    func reopen() {
+        status = .active
     }
 
     var review: GameReview? {

@@ -21,7 +21,7 @@ struct GameModeView: View {
                 TabView(selection: $game.currentPeriod) {
                     ForEach(rotation.periods, id: \.number) { period in
                         PeriodPage(period: period, rotation: rotation, substitutions: game.substitutions,
-                                   undo: { undo($0) })
+                                   isLocked: game.isLocked, undo: { undo($0) })
                             .tag(period.number)
                     }
                 }
@@ -44,16 +44,26 @@ struct GameModeView: View {
                     .disabled(game.currentPeriod == 1)
                     .accessibilityLabel(Text("period.previous"))
 
+                    // A finished game is read-only: browse the eighths, but finishing again needs a reopen.
                     Button {
                         if isLast { showingReview = true } else {
                             withAnimation { game.currentPeriod = min(GameFormat.periodCount, game.currentPeriod + 1) }
                         }
                     } label: {
-                        (isLast ? Text("game.finish") : Text("period.next"))
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 50)
+                        Group {
+                            if isLast && game.isLocked {
+                                Label("game.locked", systemImage: "lock.fill")
+                            } else if isLast {
+                                Text("game.finish")
+                            } else {
+                                Text("period.next")
+                            }
+                        }
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 50)
                     }
                     .buttonStyle(.borderedProminent)
+                    .disabled(isLast && game.isLocked)
                     .accessibilityIdentifier("period.next")
                 }
                 .padding(.horizontal)
@@ -71,7 +81,7 @@ struct GameModeView: View {
                         Image(systemName: "cross.case")
                     }
                     .accessibilityLabel(Text("injury.button"))
-                    .disabled(game.status == .finished)
+                    .disabled(game.isLocked)
                 }
                 ToolbarItem(placement: .topBarTrailing) { Button("close") { dismiss() } }
             }
@@ -101,6 +111,7 @@ private struct PeriodPage: View {
     let period: GamePeriod
     let rotation: Rotation
     let substitutions: [InjurySubstitution]
+    let isLocked: Bool
     let undo: (InjurySubstitution) -> Void
 
     private var lineup: [RotationPlayer] { rotation.lineup(for: period.number, applying: substitutions) }
@@ -148,8 +159,10 @@ private struct PeriodPage: View {
                             .font(.footnote)
                             .foregroundStyle(.white.opacity(0.85))
                         Spacer()
-                        Button("injury.undo") { undo(substitution) }
-                            .font(.footnote)
+                        if !isLocked {
+                            Button("injury.undo") { undo(substitution) }
+                                .font(.footnote)
+                        }
                     }
                 }
 

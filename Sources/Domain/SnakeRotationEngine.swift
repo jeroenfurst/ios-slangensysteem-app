@@ -13,6 +13,8 @@ struct RotationPlayer: Codable, Hashable, Identifiable, Sendable {
     let id: UUID
     let name: String
     let jerseyNumber: String?
+    /// Premium: skill level 1-5 at the time the game was made. Optional, so older snapshots decode.
+    var skill: Int? = nil
 }
 
 struct GamePeriod: Codable, Equatable, Sendable {

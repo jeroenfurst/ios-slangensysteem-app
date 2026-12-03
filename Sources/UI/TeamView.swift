@@ -5,6 +5,7 @@ struct TeamView: View {
     @Environment(\.modelContext) private var context
     @Query private var allPlayers: [Player]
     @Bindable var team: Team
+    @Environment(PremiumStore.self) private var premium
     @State private var editingPlayer: Player?
     @State private var showingAdd = false
 
@@ -24,6 +25,9 @@ struct TeamView: View {
                     Button { editingPlayer = player } label: {
                         HStack {
                             PlayerLabel(name: player.name, jerseyNumber: player.jerseyNumber)
+                            if premium.isPremium, let skill = player.skill {
+                                SkillBadge(skill: skill)
+                            }
                             if !player.isActive {
                                 Text("player.inactive").font(.caption).foregroundStyle(.secondary)
                             }
@@ -83,6 +87,9 @@ private struct PlayerEditor: View {
     @State private var name: String
     @State private var jerseyNumber: String
     @State private var isActive: Bool
+    @State private var skill: Int
+    @State private var showingPremium = false
+    @Environment(PremiumStore.self) private var premium
 
     init(team: Team, player: Player?, nextOrder: Int) {
         self.team = team
@@ -91,6 +98,7 @@ private struct PlayerEditor: View {
         _name = State(initialValue: player?.name ?? "")
         _jerseyNumber = State(initialValue: player?.jerseyNumber ?? "")
         _isActive = State(initialValue: player?.isActive ?? true)
+        _skill = State(initialValue: player?.skill ?? 0)
     }
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -105,9 +113,35 @@ private struct PlayerEditor: View {
                     .keyboardType(.numberPad)
                     .accessibilityIdentifier("player.jersey")
                 if player != nil { Toggle("player.active", isOn: $isActive) }
+                Section {
+                    if premium.isPremium {
+                        HStack {
+                            StarRating(stars: $skill, size: .title3)
+                            Spacer()
+                            if skill > 0 {
+                                Button("player.skill.clear") { skill = 0 }
+                                    .font(.footnote)
+                                    .buttonStyle(.borderless)
+                            }
+                        }
+                    } else {
+                        Button { showingPremium = true } label: {
+                            HStack {
+                                Text("player.skill")
+                                Spacer()
+                                PremiumBadge()
+                            }
+                        }
+                    }
+                } header: {
+                    Text("player.skill")
+                } footer: {
+                    Text("player.skill.help")
+                }
             }
             .brandList()
             .navigationTitle(player == nil ? Text("player.add") : Text("player.edit"))
+            .sheet(isPresented: $showingPremium) { PremiumView(reason: .skills) }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -125,10 +159,13 @@ private struct PlayerEditor: View {
             player.name = trimmedName
             player.jerseyNumber = number.isEmpty ? nil : number
             player.isActive = isActive
+            if premium.isPremium { player.skill = skill == 0 ? nil : skill }
         } else {
-            context.insert(Player(teamID: team.id, name: trimmedName,
+            let created = Player(teamID: team.id, name: trimmedName,
                                   jerseyNumber: number.isEmpty ? nil : number,
-                                  defaultOrder: nextOrder))
+                                  defaultOrder: nextOrder)
+            if premium.isPremium && skill > 0 { created.skill = skill }
+            context.insert(created)
         }
         team.updatedAt = .now
         try? context.save()

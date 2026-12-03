@@ -10,7 +10,7 @@ final class PersistenceTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let configuration = ModelConfiguration(url: directory.appendingPathComponent("store.sqlite"))
-        let first = try ModelContainer(for: AppStore.schema, configurations: configuration)
+        let first = try ModelContainer(for: LocalStore.schema, configurations: configuration)
         let team = Team(name: "Testteam")
         first.mainContext.insert(team)
         let players = (0..<6).map { index in
@@ -26,7 +26,7 @@ final class PersistenceTests: XCTestCase {
         first.mainContext.insert(game)
         try first.mainContext.save()
 
-        let reopened = try ModelContainer(for: AppStore.schema, configurations: configuration)
+        let reopened = try ModelContainer(for: LocalStore.schema, configurations: configuration)
         let games = try reopened.mainContext.fetch(FetchDescriptor<Game>())
         XCTAssertEqual(games.count, 1)
         let stored = try XCTUnwrap(games.first)
@@ -42,7 +42,7 @@ final class PersistenceTests: XCTestCase {
 
     @MainActor
     func testEmptyOpponentAndNoReviewStayNil() throws {
-        let container = try AppStore.makeContainer(inMemory: true)
+        let container = try LocalStore.makeContainer(inMemory: true)
         let team = Team(name: "Team")
         container.mainContext.insert(team)
         let players = (0..<7).map { RotationPlayer(id: UUID(), name: "P\($0)", jerseyNumber: nil) }
@@ -58,7 +58,41 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(game.displayDate, game.createdAt)
     }
 
+    @MainActor
+    func testSkillStrategyReopenAndDeleteArePersisted() throws {
+        let container = try LocalStore.makeContainer(inMemory: true)
+        let context = container.mainContext
+        let team = Team(name: "Team")
+        context.insert(team)
+        let stored = Player(teamID: team.id, name: "Speler", defaultOrder: 0)
+        stored.skill = 4
+        context.insert(stored)
+        XCTAssertEqual(stored.rotationPlayer.skill, 4)
+
+        let players = (0..<6).map { RotationPlayer(id: UUID(), name: "P\($0)", jerseyNumber: nil, skill: $0 % 5 + 1) }
+        let ordered = LineupOptimizer().order(players, strategy: .balanced)
+        let game = try Game(team: team, snapshot: GameSnapshot(selectedPlayers: players, orderedPlayers: ordered,
+                                                                 rotation: SnakeRotationEngine().generate(players: ordered)))
+        XCTAssertEqual(game.strategy, .custom)
+        game.strategy = .balanced
+        game.apply(GameReview(stars: 3, note: nil))
+        game.status = .finished
+        context.insert(game)
+        try context.save()
+        XCTAssertTrue(game.isLocked)
+        XCTAssertEqual(game.strategy, .balanced)
+        XCTAssertEqual(game.snapshot?.orderedPlayers.map(\.skill), ordered.map(\.skill))
+
+        game.reopen()
+        XCTAssertFalse(game.isLocked)
+        XCTAssertEqual(game.review, GameReview(stars: 3, note: nil), "Reopening keeps the review")
+
+        context.delete(game)
+        try context.save()
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Game>()), 0)
+    }
+
     func testLocalTestStoreIsUsedUnderXCTest() {
-        XCTAssertTrue(AppStore.usesLocalTestStore)
+        XCTAssertTrue(LocalStore.usesLocalTestStore)
     }
 }

@@ -2,7 +2,8 @@ import Foundation
 import SwiftData
 
 /// All data stays on this device. There is no cloud, account or network access.
-enum AppStore {
+/// Named LocalStore, not AppStore, to avoid clashing with StoreKit.AppStore.
+enum LocalStore {
     static var schema: Schema { Schema([Team.self, Player.self, Game.self]) }
 
     /// Simulator test runs (CI and Xcode) start with an empty in-memory store, so a UI test

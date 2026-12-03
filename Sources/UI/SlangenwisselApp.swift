@@ -4,24 +4,29 @@ import SwiftData
 @main
 struct SlangenwisselApp: App {
     private let container: ModelContainer?
+    @State private var premium = PremiumStore()
 
     init() {
-        container = try? AppStore.makeContainer()
+        container = try? LocalStore.makeContainer()
     }
 
     var body: some Scene {
         WindowGroup {
-            if let container {
-                HomeView()
-                    .modelContainer(container)
-            } else {
-                ContentUnavailableView {
-                    Label("storage.failed", systemImage: "externaldrive.badge.exclamationmark")
-                } description: {
-                    Text("storage.retry")
+            Group {
+                if let container {
+                    HomeView()
+                        .modelContainer(container)
+                } else {
+                    ContentUnavailableView {
+                        Label("storage.failed", systemImage: "externaldrive.badge.exclamationmark")
+                    } description: {
+                        Text("storage.retry")
+                    }
+                    .brandScreen()
                 }
-                .brandScreen()
             }
+            .environment(premium)
+            .task { await premium.load() }
         }
     }
 }
